@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mural de Fotos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --charcoal:#20211f;
+    --paper:#f4efe4;
+    --mat:#eae2d0;
+    --marquee:#e8a93d;
+    --sage:#7d9c85;
+    --clay:#b5532c;
+    --ink:#2a2924;
+    --line:rgba(42,41,36,0.15);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--charcoal);
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:900px;
+    margin:0 auto;
+    padding:32px 20px 80px;
+  }
+
+  /* ---------- marquee header ---------- */
+  header{
+    text-align:center;
+    margin-bottom:36px;
+    position:relative;
+  }
+  .marquee-frame{
+    display:inline-block;
+    padding:18px 34px;
+    border:2px solid var(--marquee);
+    border-radius:10px;
+    position:relative;
+    background:linear-gradient(180deg, rgba(232,169,61,0.08), transparent);
+  }
+  .marquee-frame::before,
+  .marquee-frame::after{
+    content:'';
+    position:absolute;
+    top:6px; bottom:6px;
+    width:10px;
+    background-image:radial-gradient(circle, var(--marquee) 2.5px, transparent 2.6px);
+    background-size:10px 18px;
+    background-repeat:repeat-y;
+    opacity:0.85;
+  }
+  .marquee-frame::before{ left:-2px; }
+  .marquee-frame::after{ right:-2px; }
+  h1{
+    font-family:'Fraunces', serif;
+    font-optical-sizing:auto;
+    font-weight:700;
+    font-size:clamp(28px,5vw,44px);
+    margin:0;
+    letter-spacing:0.5px;
+  }
+  .subtitle{
+    font-size:14px;
+    color:#c9c6b8;
+    margin-top:8px;
+    font-family:'IBM Plex Mono',monospace;
+    letter-spacing:0.5px;
+  }
+
+  /* ---------- sprocket divider ---------- */
+  .sprockets{
+    display:flex;
+    justify-content:center;
+    gap:14px;
+    margin:36px 0;
+    opacity:0.5;
+  }
+  .sprockets span{
+    width:9px;height:9px;border-radius:2px;
+    background:var(--paper);
+    opacity:0.5;
+  }
+
+  /* ---------- survey card (mat board) ---------- */
+  .mat-card{
+    background:var(--mat);
+    color:var(--ink);
+    border-radius:4px;
+    padding:40px 36px;
+    max-width:560px;
+    margin:0 auto;
+    box-shadow: 0 0 0 10px var(--paper), 0 18px 40px rgba(0,0,0,0.35);
+    position:relative;
+  }
+  .mat-card h2{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:24px;
+    margin:0 0 6px;
+  }
+  .mat-card p.hint{
+    margin:0 0 26px;
+    color:#5b594f;
+    font-size:14px;
+  }
+  .scale{
+    display:flex;
+    justify-content:space-between;
+    gap:8px;
+  }
+  .scale button{
+    flex:1;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:16px 6px 12px;
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+    font-size:12px;
+    color:var(--ink);
+    transition:transform .15s ease, background .15s ease, border-color .15s ease;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+  }
+  .scale button .emoji{ font-size:26px; line-height:1; }
+  .scale button:hover{
+    transform:translateY(-4px);
+    border-color:var(--marquee);
+    background:#fffdf7;
+  }
+  .scale button:disabled{ cursor:default; }
+
+  /* ---------- results ---------- */
+  .results{
+    max-width:560px;
+    margin:0 auto;
+  }
+  .results h2{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:22px;
+    margin:0 0 4px;
+    color:var(--paper);
+  }
+  .results p.hint{
+    color:#a9a596;
+    font-size:14px;
+    margin:0 0 22px;
+  }
+  .bar-row{
+    display:grid;
+    grid-template-columns:34px 1fr 56px;
+    align-items:center;
+    gap:12px;
+    margin-bottom:14px;
+    font-size:14px;
+  }
+  .bar-row .emoji{ font-size:20px; text-align:center; }
+  .bar-track{
+    height:14px;
+    background:rgba(255,255,255,0.08);
+    border-radius:7px;
+    overflow:hidden;
+  }
+  .bar-fill{
+    height:100%;
+    border-radius:7px;
+    width:0%;
+    transition:width 1s cubic-bezier(.2,.8,.2,1);
+  }
+  .bar-row .pct{
+    font-family:'IBM Plex Mono',monospace;
+    text-align:right;
+    color:var(--marquee);
+  }
+  .total-votes{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:#8a8677;
+    margin-top:18px;
+    text-align:center;
+  }
+
+  /* ---------- gallery ---------- */
+  .gallery-section{ margin-top:56px; }
+  .gallery-section h2{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:24px;
+    text-align:center;
+    margin:0 0 6px;
+  }
+  .gallery-section p.hint{
+    text-align:center;
+    color:#a9a596;
+    font-size:14px;
+    margin:0 0 26px;
+  }
+  .upload-zone{
+    max-width:420px;
+    margin:0 auto 34px;
+    text-align:center;
+  }
+  .upload-btn{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:var(--marquee);
+    color:#20211f;
+    border:none;
+    padding:12px 22px;
+    border-radius:24px;
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+    transition:filter .15s ease;
+  }
+  .upload-btn:hover{ filter:brightness(1.08); }
+  .upload-btn input{ display:none; }
+  .caption-input{
+    display:block;
+    width:100%;
+    margin-top:10px;
+    background:transparent;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:8px 10px;
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+  }
+  .caption-input::placeholder{ color:#8a8677; }
+  .upload-status{
+    font-size:12px;
+    color:#8a8677;
+    margin-top:10px;
+    font-family:'IBM Plex Mono',monospace;
+    min-height:16px;
+  }
+
+  .polaroid-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+    gap:26px 22px;
+    padding:10px 4px 4px;
+  }
+  .polaroid{
+    background:var(--paper);
+    padding:10px 10px 26px;
+    border-radius:2px;
+    box-shadow:0 10px 22px rgba(0,0,0,0.35);
+    transform:rotate(var(--rot));
+    transition:transform .2s ease;
+    position:relative;
+  }
+  .polaroid:hover{ transform:rotate(0deg) scale(1.03); z-index:2; }
+  .polaroid img{
+    width:100%;
+    display:block;
+    aspect-ratio:1/1;
+    object-fit:cover;
+    background:#0002;
+  }
+  .polaroid .cap{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink);
+    text-align:center;
+    margin-top:10px;
+    min-height:14px;
+    word-break:break-word;
+  }
+  .polaroid .tape{
+    position:absolute;
+    top:-10px; left:50%;
+    transform:translateX(-50%) rotate(-3deg);
+    width:56px;height:20px;
+    background:rgba(232,169,61,0.55);
+    border:1px solid rgba(255,255,255,0.3);
+  }
+  .polaroid .del{
+    position:absolute;
+    top:4px; right:4px;
+    background:rgba(0,0,0,0.5);
+    color:#fff;
+    border:none;
+    border-radius:50%;
+    width:20px;height:20px;
+    font-size:12px;
+    line-height:20px;
+    cursor:pointer;
+    opacity:0;
+    transition:opacity .15s ease;
+  }
+  .polaroid:hover .del{ opacity:1; }
+
+  .empty-gallery{
+    text-align:center;
+    color:#8a8677;
+    font-size:14px;
+    padding:30px 0;
+    font-family:'IBM Plex Mono',monospace;
+  }
+
+  .notice{
+    text-align:center;
+    font-size:12px;
+    color:#8a8677;
+    margin-top:28px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+
+  .hidden{ display:none !important; }
+
+  @media (max-width:480px){
+    .mat-card{ padding:28px 20px; box-shadow:0 0 0 6px var(--paper),0 18px 40px rgba(0,0,0,0.35); }
+    .scale{ flex-wrap:wrap; }
+    .scale button{ flex:1 1 30%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header>
+    <div class="marquee-frame">
+      <h1>Mural de Fotos</h1>
+    </div>
+    <div class="subtitle">deixe sua nota &middot; compartilhe uma foto</div>
+  </header>
+
+  <div class="sprockets">
+    <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <!-- SURVEY -->
+  <div id="survey-block" class="mat-card">
+    <h2>Como está sendo sua experiência?</h2>
+    <p class="hint">Vote para liberar o mural de fotos.</p>
+    <div class="scale" id="scale">
+      <button data-v="1"><span class="emoji">😞</span>Péssima</button>
+      <button data-v="2"><span class="emoji">🙁</span>Ruim</button>
+      <button data-v="3"><span class="emoji">😐</span>Ok</button>
+      <button data-v="4"><span class="emoji">🙂</span>Boa</button>
+      <button data-v="5"><span class="emoji">😄</span>Ótima</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results-block" class="results hidden">
+    <h2>Resultado da pesquisa</h2>
+    <p class="hint">Percentual de votos em cada opção, atualizado em tempo real.</p>
+    <div id="bars"></div>
+    <div class="total-votes" id="total-votes"></div>
+  </div>
+
+  <!-- GALLERY -->
+  <div id="gallery-block" class="gallery-section hidden">
+    <div class="sprockets"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <h2>Mural</h2>
+    <p class="hint">As fotos enviadas aqui ficam visíveis para todo mundo que abrir esta página.</p>
+
+    <div class="upload-zone">
+      <label class="upload-btn">
+        📷 Enviar foto
+        <input type="file" id="file-input" accept="image/*" multiple>
+      </label>
+      <input type="text" id="caption-input" class="caption-input" placeholder="Legenda (opcional)">
+      <div class="upload-status" id="upload-status"></div>
+    </div>
+
+    <div id="polaroid-grid" class="polaroid-grid"></div>
+    <div id="empty-gallery" class="empty-gallery hidden">Ainda não há fotos. Seja a primeira pessoa a colar uma aqui.</div>
+  </div>
+
+  <div class="notice" id="reset-notice"></div>
+</div>
+
+<script>
+(function(){
+  const VOTES_KEY = 'survey:votes';
+  const PHOTOS_KEY = 'gallery:photos';
+  const VOTED_KEY = 'user:voted';
+
+  const emojiMap = {1:'😞',2:'🙁',3:'😐',4:'🙂',5:'😄'};
+  const labelMap = {1:'Péssima',2:'Ruim',3:'Ok',4:'Boa',5:'Ótima'};
+  const colorMap = {1:'#b5532c',2:'#c98a4d',3:'#c9b25a',4:'#94ab6f',5:'#7d9c85'};
+
+  const surveyBlock = document.getElementById('survey-block');
+  const resultsBlock = document.getElementById('results-block');
+  const galleryBlock = document.getElementById('gallery-block');
+  const barsEl = document.getElementById('bars');
+  const totalVotesEl = document.getElementById('total-votes');
+  const gridEl = document.getElementById('polaroid-grid');
+  const emptyGalleryEl = document.getElementById('empty-gallery');
+  const uploadStatus = document.getElementById('upload-status');
+
+  async function getVotes(){
+    try{
+      const r = await window.storage.get(VOTES_KEY, true);
+      return r ? JSON.parse(r.value) : {1:0,2:0,3:0,4:0,5:0};
+    }catch(e){ return {1:0,2:0,3:0,4:0,5:0}; }
+  }
+
+  async function getPhotos(){
+    try{
+      const r = await window.storage.get(PHOTOS_KEY, true);
+      return r ? JSON.parse(r.value) : [];
+    }catch(e){ return []; }
+  }
+
+  function renderResults(votes){
+    const total = Object.values(votes).reduce((a,b)=>a+b,0);
+    barsEl.innerHTML = '';
+    [1,2,3,4,5].forEach(v=>{
+      const count = votes[v] || 0;
+      const pct = total > 0 ? Math.round((count/total)*100) : 0;
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      row.innerHTML = `
+        <div class="emoji">${emojiMap[v]}</div>
+        <div class="bar-track"><div class="bar-fill" style="background:${colorMap[v]}" data-pct="${pct}"></div></div>
+        <div class="pct">${pct}%</div>
+      `;
+      barsEl.appendChild(row);
+    });
+    totalVotesEl.textContent = total === 1 ? '1 voto ao todo' : (total + ' votos ao todo');
+    requestAnimationFrame(()=>{
+      barsEl.querySelectorAll('.bar-fill').forEach(el=>{
+        el.style.width = el.dataset.pct + '%';
+      });
+    });
+  }
+
+  function renderGallery(photos){
+    gridEl.innerHTML = '';
+    if(!photos.length){
+      emptyGalleryEl.classList.remove('hidden');
+      return;
+    }
+    emptyGalleryEl.classList.add('hidden');
+    photos.slice().reverse().forEach(p=>{
+      const rot = (Math.random()*6 - 3).toFixed(1) + 'deg';
+      const card = document.createElement('div');
+      card.className = 'polaroid';
+      card.style.setProperty('--rot', rot);
+      card.innerHTML = `
+        <div class="tape"></div>
+        <button class="del" title="Remover" data-id="${p.id}">✕</button>
+        <img src="${p.dataUrl}" alt="${(p.caption||'foto do mural')}">
+        <div class="cap">${p.caption ? escapeHtml(p.caption) : ''}</div>
+      `;
+      gridEl.appendChild(card);
+    });
+    gridEl.querySelectorAll('.del').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const id = btn.dataset.id;
+        uploadStatus.textContent = 'removendo...';
+        const current = await getPhotos();
+        const next = current.filter(p=>p.id !== id);
+        await window.storage.set(PHOTOS_KEY, JSON.stringify(next), true);
+        renderGallery(next);
+        uploadStatus.textContent = '';
+      });
+    });
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  async function unlockGallery(){
+    surveyBlock.classList.add('hidden');
+    resultsBlock.classList.remove('hidden');
+    galleryBlock.classList.remove('hidden');
+    const [votes, photos] = await Promise.all([getVotes(), getPhotos()]);
+    renderResults(votes);
+    renderGallery(photos);
+  }
+
+  async function init(){
+    let alreadyVoted = false;
+    try{
+      const r = await window.storage.get(VOTED_KEY, false);
+      alreadyVoted = !!(r && r.value === 'true');
+    }catch(e){ alreadyVoted = false; }
+
+    if(alreadyVoted){
+      await unlockGallery();
+      return;
+    }
+
+    document.getElementById('scale').addEventListener('click', async (e)=>{
+      const btn = e.target.closest('button[data-v]');
+      if(!btn) return;
+      document.querySelectorAll('#scale button').forEach(b=>b.disabled = true);
+      const v = btn.dataset.v;
+      try{
+        const votes = await getVotes();
+        votes[v] = (votes[v] || 0) + 1;
+        await window.storage.set(VOTES_KEY, JSON.stringify(votes), true);
+        await window.storage.set(VOTED_KEY, 'true', false);
+      }catch(err){
+        console.error('erro ao votar', err);
+      }
+      await unlockGallery();
+    });
+  }
+
+  // ---- upload handling ----
+  function resizeImage(file, maxSize){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onload = (ev)=>{
+        const img = new Image();
+        img.onload = ()=>{
+          let w = img.width, h = img.height;
+          if(w > h && w > maxSize){ h = Math.round(h * maxSize / w); w = maxSize; }
+          else if(h > maxSize){ w = Math.round(w * maxSize / h); h = maxSize; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.72));
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  document.getElementById('file-input').addEventListener('change', async (e)=>{
+    const files = Array.from(e.target.files || []);
+    if(!files.length) return;
+    const captionInput = document.getElementById('caption-input');
+    const caption = captionInput.value.trim();
+    uploadStatus.textContent = 'enviando...';
+    try{
+      const current = await getPhotos();
+      let updated = current;
+      for(const file of files){
+        const dataUrl = await resizeImage(file, 640);
+        const entry = {
+          id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2,8),
+          dataUrl,
+          caption: files.length === 1 ? caption : '',
+          ts: Date.now()
+        };
+        updated = [...updated, entry];
+      }
+      const result = await window.storage.set(PHOTOS_KEY, JSON.stringify(updated), true);
+      if(!result){ throw new Error('falha ao salvar'); }
+      renderGallery(updated);
+      captionInput.value = '';
+      uploadStatus.textContent = 'foto publicada no mural.';
+      setTimeout(()=>{ uploadStatus.textContent=''; }, 2500);
+    }catch(err){
+      console.error(err);
+      uploadStatus.textContent = 'não foi possível enviar. tente uma imagem menor.';
+    }
+    e.target.value = '';
+  });
+
+  init();
+})();
+</script>
+
+</body>
+</html>
